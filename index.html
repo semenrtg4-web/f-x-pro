@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Графики · f(x)</title>
+  
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#6366f1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.2.0/dist/chartjs-plugin-zoom.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      background: #f8fafc;
+      min-height: 100vh;
+      padding: 12px;
+      font-family: 'Inter', sans-serif;
+    }
+    
+    body.dark { background: #0f172a; }
+    body.dark .app { background: #1e293b; }
+    body.dark input, body.dark .cat-btn, body.dark .func-btn { 
+      background: #334155; 
+      border-color: #475569; 
+      color: #e2e8f0; 
+    }
+    
+    .app {
+      max-width: 1400px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 24px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      padding: 20px;
+    }
+    
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    body.dark h1 { color: #e2e8f0; }
+    
+    /* Поля ввода */
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+    
+    .input-row label {
+      min-width: 50px;
+      font-weight: 600;
+      color: #6366f1;
+    }
+    
+    input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #e2e8f0;
+      border-radius: 60px;
+      font-size: 0.95rem;
+      font-family: monospace;
+      background: white;
+      outline: none;
+    }
+    
+    input:focus { border-color: #6366f1; }
+    
+    button {
+      padding: 12px 20px;
+      background: #6366f1;
+      color: white;
+      border: none;
+      border-radius: 60px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    
+    button:hover { background: #4f46e5; }
+    
+    .clear-btn {
+      background: #ef4444;
+      padding: 12px 16px;
+    }
+    .clear-btn:hover { background: #dc2626; }
+    
+    /* Меню категорий */
+    .categories {
+      display: flex;
+      gap: 6px;
+      margin: 12px 0 8px;
+      flex-wrap: wrap;
+    }
+    
+    .cat-btn {
+      padding: 8px 16px;
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 30px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      color: #1e293b;
+      transition: all 0.15s;
+    }
+    
+    .cat-btn.active {
+      background: #6366f1;
+      color: white;
+      border-color: #6366f1;
+    }
+    
+    .cat-btn:hover { background: #f1f5f9; }
+    .cat-btn.active:hover { background: #4f46e5; }
+    
+    /* Панели с функциями */
+    .func-panel {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+      padding: 12px;
+      background: #f8fafc;
+      border-radius: 20px;
+    }
+    
+    body.dark .func-panel { background: #0f172a; }
+    
+    .func-panel.active { display: flex; }
+    
+    .func-panel h3 {
+      width: 100%;
+      font-size: 0.9rem;
+      color: #64748b;
+      margin-bottom: 6px;
+      display: flex;
+      gap: 20px;
+    }
+    
+    .func-panel h3 span { cursor: pointer; }
+    .func-panel h3 .active { color: #6366f1; text-decoration: underline; }
+    
+    .func-btn {
+      padding: 8px 14px;
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 30px;
+      font-size: 0.85rem;
+      font-family: monospace;
+      cursor: pointer;
+      color: #1e293b;
+      transition: all 0.15s;
+    }
+    
+    .func-btn:hover {
+      background: #6366f1;
+      color: white;
+      border-color: #6366f1;
+    }
+    
+    .func-btn.f2 {
+      background: #fef2f2;
+      border-color: #fca5a5;
+    }
+    .func-btn.f2:hover {
+      background: #ef4444;
+      border-color: #ef4444;
+    }
+    
+    /* График */
+    .chart-box {
+      background: #fafafa;
+      border-radius: 20px;
+      padding: 12px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 12px;
+    }
+    
+    body.dark .chart-box { background: #0f172a; border-color: #334155; }
+    
+    canvas {
+      display: block;
+      width: 100% !important;
+      height: auto !important;
+      max-height: 450px;
+      cursor: grab;
+    }
+    
+    /* Легенда */
+    .legend {
+      display: flex;
+      gap: 20px;
+      margin: 8px 0;
+      font-size: 0.85rem;
+    }
+    
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    
+    .legend-color {
+      width: 20px;
+      height: 4px;
+      border-radius: 4px;
+    }
+    
+    /* Контролы */
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    
+    .result {
+      margin-top: 12px;
+      padding: 10px 16px;
+      background: #f1f5f9;
+      border-radius: 30px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    
+    .result.show { display: block; }
+    body.dark .result { background: #334155; }
+    
+    .theme-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50px;
+      background: #6366f1;
+      color: white;
+      border: none;
+      font-size: 1.5rem;
+      cursor: pointer;
+      padding: 0;
+      z-index: 100;
+    }
+    
+    .hint {
+      color: #64748b;
+      font-size: 0.75rem;
+      margin-left: auto;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <h1>
+    📈 Построение графиков
+    <span style="font-size: 0.9rem; font-weight: normal; color: #64748b;">бесконечный холст</span>
+  </h1>
+  
+  <!-- Поля ввода -->
+  <div class="input-row">
+    <label>f₁(x) =</label>
+    <input type="text" id="func1Input" placeholder="Math.sin(x)" value="Math.sin(x)">
+    <button id="plotBtn">Построить</button>
+  </div>
+  
+  <div class="input-row">
+    <label>f₂(x) =</label>
+    <input type="text" id="func2Input" placeholder="Math.cos(x)" value="Math.cos(x)">
+    <button class="clear-btn" id="clearSecondBtn">✕</button>
+  </div>
+  
+  <!-- Меню категорий -->
+  <div class="categories">
+    <button class="cat-btn active" data-cat="basic">📐 Базовые</button>
+    <button class="cat-btn" data-cat="trig">🌊 Тригонометрия</button>
+    <button class="cat-btn" data-cat="exp">📊 Экспонента</button>
+    <button class="cat-btn" data-cat="special">🔬 Специальные</button>
+  </div>
+  
+  <!-- Панель: Базовые -->
+  <div class="func-panel active" id="panel-basic">
+    <h3>
+      <span class="active" data-target="1">→ f₁(x)</span>
+      <span data-target="2">→ f₂(x)</span>
+    </h3>
+    <button class="func-btn" data-func="x" data-target="1">x</button>
+    <button class="func-btn" data-func="x ** 2" data-target="1">x²</button>
+    <button class="func-btn" data-func="x ** 3" data-target="1">x³</button>
+    <button class="func-btn" data-func="x ** 4" data-target="1">x⁴</button>
+    <button class="func-btn" data-func="1/x" data-target="1">1/x</button>
+    <button class="func-btn" data-func="Math.sqrt(Math.abs(x))" data-target="1">√|x|</button>
+    <button class="func-btn" data-func="Math.abs(x)" data-target="1">|x|</button>
+    
+    <button class="func-btn f2" data-func="x" data-target="2">x</button>
+    <button class="func-btn f2" data-func="x ** 2" data-target="2">x²</button>
+    <button class="func-btn f2" data-func="x ** 3" data-target="2">x³</button>
+    <button class="func-btn f2" data-func="-x" data-target="2">-x</button>
+  </div>
+  
+  <!-- Панель: Тригонометрия -->
+  <div class="func-panel" id="panel-trig">
+    <h3>
+      <span class="active" data-target="1">→ f₁(x)</span>
+      <span data-target="2">→ f₂(x)</span>
+    </h3>
+    <button class="func-btn" data-func="Math.sin(x)" data-target="1">sin(x)</button>
+    <button class="func-btn" data-func="Math.cos(x)" data-target="1">cos(x)</button>
+    <button class="func-btn" data-func="Math.tan(x)" data-target="1">tan(x)</button>
+    <button class="func-btn" data-func="Math.asin(x/2)" data-target="1">arcsin(x/2)</button>
+    <button class="func-btn" data-func="Math.acos(x/2)" data-target="1">arccos(x/2)</button>
+    <button class="func-btn" data-func="Math.atan(x)" data-target="1">arctan(x)</button>
+    <button class="func-btn" data-func="Math.sin(x)*Math.cos(x)" data-target="1">sin(x)·cos(x)</button>
+    
+    <button class="func-btn f2" data-func="Math.sin(x)" data-target="2">sin(x)</button>
+    <button class="func-btn f2" data-func="Math.cos(x)" data-target="2">cos(x)</button>
+    <button class="func-btn f2" data-func="Math.tan(x)" data-target="2">tan(x)</button>
+  </div>
+  
+  <!-- Панель: Экспонента -->
+  <div class="func-panel" id="panel-exp">
+    <h3>
+      <span class="active" data-target="1">→ f₁(x)</span>
+      <span data-target="2">→ f₂(x)</span>
+    </h3>
+    <button class="func-btn" data-func="Math.exp(x)" data-target="1">eˣ</button>
+    <button class="func-btn" data-func="Math.exp(-x)" data-target="1">e⁻ˣ</button>
+    <button class="func-btn" data-func="Math.log(Math.abs(x))" data-target="1">ln|x|</button>
+    <button class="func-btn" data-func="Math.log10(Math.abs(x))" data-target="1">log₁₀|x|</button>
+    <button class="func-btn" data-func="2 ** x" data-target="1">2ˣ</button>
+    <button class="func-btn" data-func="Math.exp(-x**2)" data-target="1">e⁻ˣ²</button>
+    
+    <button class="func-btn f2" data-func="Math.exp(x)" data-target="2">eˣ</button>
+    <button class="func-btn f2" data-func="Math.log(Math.abs(x))" data-target="2">ln|x|</button>
+  </div>
+  
+  <!-- Панель: Специальные -->
+  <div class="func-panel" id="panel-special">
+    <h3>
+      <span class="active" data-target="1">→ f₁(x)</span>
+      <span data-target="2">→ f₂(x)</span>
+    </h3>
+    <button class="func-btn" data-func="1/(1+Math.exp(-x))" data-target="1">сигмоида</button>
+    <button class="func-btn" data-func="Math.sin(x)/x" data-target="1">sinc(x)</button>
+    <button class="func-btn" data-func="x*Math.sin(x)" data-target="1">x·sin(x)</button>
+    <button class="func-btn" data-func="Math.sin(x**2)" data-target="1">sin(x²)</button>
+    <button class="func-btn" data-func="Math.floor(x)" data-target="1">floor(x)</button>
+    <button class="func-btn" data-func="Math.ceil(x)" data-target="1">ceil(x)</button>
+  </div>
+  
+  <!-- График -->
+  <div class="chart-box">
+    <canvas id="myChart"></canvas>
+  </div>
+  
+  <!-- Легенда -->
+  <div class="legend" id="legend"></div>
+  
+  <!-- Результат -->
+  <div class="result" id="result"></div>
+  
+  <!-- Контролы -->
+  <div class="controls">
+    <button id="zoomIn">🔍+</button>
+    <button id="zoomOut">🔍−</button>
+    <button id="resetZoom">🔄 Сброс</button>
+    <button id="findRoots">🎯 Корни f₁</button>
+    <button id="findIntersections">🔗 Пересечения</button>
+    <button id="exportPNG">⬇️ PNG</button>
+    <span class="hint">🖱️ Drag — бесконечное движение</span>
+  </div>
+</div>
+
+<button class="theme-btn" id="themeToggle">🌙</button>
+
+<script>
+  // Service Worker
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+  
+  // График
+  const ctx = document.getElementById('myChart').getContext('2d');
+  
+  const chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      datasets: [
+        { label: 'f₁(x)', data: [], borderColor: '#6366f1', borderWidth: 3, pointRadius: 0, tension: 0.2 },
+        { label: 'f₂(x)', data: [], borderColor: '#ef4444', borderWidth: 2.5, pointRadius: 0, tension: 0.2, borderDash: [8, 4] }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      animation: false,
+      plugins: {
+        zoom: {
+          pan: { enabled: true, mode: 'xy' },
+          zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: 'xy' },
+          limits: { x: { min: -1000, max: 1000 }, y: { min: -1000, max: 1000 } }
+        }
+      },
+      scales: {
+        x: { type: 'linear', min: -6, max: 6, grid: { color: '#ddd' } },
+        y: { type: 'linear', grid: { color: '#ddd' } }
+      }
+    }
+  });
+  
+  // Вычисление функции
+  function calculate(expr, x) {
+    expr = String(expr).replace(/\^/g, '**');
+    try {
+      const fn = new Function('x', `
+        const { sin, cos, tan, asin, acos, atan, sqrt, abs, exp, log, log10, floor, ceil, PI, E } = Math;
+        try {
+          return ${expr};
+        } catch(e) {
+          return NaN;
+        }
+      `);
+      return fn(x);
+    } catch {
+      return NaN;
+    }
+  }
+  
+  // Текущая цель для кнопок (1 или 2)
+  let currentTarget = 1;
+  
+  // Построение
+  function plot() {
+    const func1 = document.getElementById('func1Input').value.trim();
+    const func2 = document.getElementById('func2Input').value.trim();
+    
+    const data1 = [], data2 = [];
+    
+    for (let x = -15; x <= 15; x += 0.15) {
+      let y1 = calculate(func1, x);
+      if (isNaN(y1) || !isFinite(y1) || Math.abs(y1) > 1000) y1 = null;
+      data1.push({ x, y: y1 });
+      
+      if (func2) {
+        let y2 = calculate(func2, x);
+        if (isNaN(y2) || !isFinite(y2) || Math.abs(y2) > 1000) y2 = null;
+        data2.push({ x, y: y2 });
+      }
+    }
+    
+    chart.data.datasets[0].data = data1;
+    chart.data.datasets[0].label = func1 || 'f₁(x)';
+    
+    if (func2) {
+      chart.data.datasets[1].data = data2;
+      chart.data.datasets[1].label = func2;
+      chart.data.datasets[1].hidden = false;
+    } else {
+      chart.data.datasets[1].hidden = true;
+    }
+    
+    chart.update();
+    updateLegend(func1, func2);
+  }
+  
+  function updateLegend(f1, f2) {
+    const legend = document.getElementById('legend');
+    legend.innerHTML = `
+      <div class="legend-item"><div class="legend-color" style="background: #6366f1;"></div> f₁(x) = ${f1 || '—'}</div>
+      ${f2 ? `<div class="legend-item"><div class="legend-color" style="background: #ef4444;"></div> f₂(x) = ${f2}</div>` : ''}
+    `;
+  }
+  
+  function showResult(text) {
+    const result = document.getElementById('result');
+    result.textContent = text;
+    result.classList.add('show');
+    setTimeout(() => result.classList.remove('show'), 5000);
+  }
+  
+  // === ОБРАБОТЧИКИ ===
+  
+  // Категории
+  document.querySelectorAll('.cat-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.func-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(`panel-${btn.dataset.cat}`).classList.add('active');
+    });
+  });
+  
+  // Выбор цели (f₁ или f₂)
+  document.querySelectorAll('.func-panel h3 span').forEach(span => {
+    span.addEventListener('click', (e) => {
+      const panel = span.closest('.func-panel');
+      panel.querySelectorAll('h3 span').forEach(s => s.classList.remove('active'));
+      span.classList.add('active');
+      currentTarget = parseInt(span.dataset.target);
+    });
+  });
+  
+  // Кнопки функций
+  document.querySelectorAll('.func-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const func = btn.dataset.func;
+      const target = btn.dataset.target || currentTarget;
+      
+      if (target == 1) {
+        document.getElementById('func1Input').value = func;
+      } else {
+        document.getElementById('func2Input').value = func;
+      }
+      plot();
+    });
+  });
+  
+  // Основные кнопки
+  document.getElementById('plotBtn').addEventListener('click', plot);
+  
+  document.getElementById('clearSecondBtn').addEventListener('click', () => {
+    document.getElementById('func2Input').value = '';
+    plot();
+  });
+  
+  // Enter в полях
+  ['func1Input', 'func2Input'].forEach(id => {
+    document.getElementById(id).addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') plot();
+    });
+  });
+  
+  // Зум
+  document.getElementById('zoomIn').addEventListener('click', () => chart.zoom(1.2));
+  document.getElementById('zoomOut').addEventListener('click', () => chart.zoom(0.8));
+  document.getElementById('resetZoom').addEventListener('click', () => chart.resetZoom());
+  
+  // Тема
+  document.getElementById('themeToggle').addEventListener('click', () => {
+    document.body.classList.toggle('dark');
+    document.getElementById('themeToggle').textContent = document.body.classList.contains('dark') ? '☀️' : '🌙';
+  });
+  
+  // Экспорт
+  document.getElementById('exportPNG').addEventListener('click', () => {
+    const link = document.createElement('a');
+    link.download = 'graph.png';
+    link.href = document.getElementById('myChart').toDataURL();
+    link.click();
+  });
+  
+  // Корни f₁
+  document.getElementById('findRoots').addEventListener('click', () => {
+    const data = chart.data.datasets[0].data;
+    const roots = [];
+    
+    for (let i = 1; i < data.length; i++) {
+      const prev = data[i-1], curr = data[i];
+      if (prev.y !== null && curr.y !== null && prev.y * curr.y <= 0) {
+        const rootX = prev.x - prev.y * (curr.x - prev.x) / (curr.y - prev.y);
+        roots.push(rootX.toFixed(3));
+      }
+    }
+    
+    const unique = [...new Set(roots)];
+    showResult(unique.length ? `🎯 Корни f₁(x): x = ${unique.join(', ')}` : 'Корней f₁(x) не найдено');
+  });
+  
+  // Пересечения
+  document.getElementById('findIntersections').addEventListener('click', () => {
+    const func2 = document.getElementById('func2Input').value.trim();
+    if (!func2) {
+      showResult('⚠️ Введите f₂(x) для поиска пересечений');
+      return;
+    }
+    
+    const data1 = chart.data.datasets[0].data;
+    const data2 = chart.data.datasets[1].data;
+    const intersections = [];
+    
+    for (let i = 1; i < data1.length; i++) {
+      const p1 = data1[i-1], p2 = data1[i];
+      const q1 = data2[i-1], q2 = data2[i];
+      
+      if (p1.y !== null && p2.y !== null && q1.y !== null && q2.y !== null) {
+        if ((p1.y - q1.y) * (p2.y - q2.y) <= 0) {
+          const t = (p1.y - q1.y) / ((p1.y - q1.y) - (p2.y - q2.y));
+          const xInt = p1.x + t * (p2.x - p1.x);
+          const yInt = p1.y + t * (p2.y - p1.y);
+          intersections.push({ x: xInt.toFixed(3), y: yInt.toFixed(3) });
+        }
+      }
+    }
+    
+    if (intersections.length) {
+      const points = intersections.slice(0, 10).map(p => `(${p.x}, ${p.y})`).join('; ');
+      showResult(`🔗 Точки пересечения: ${points}${intersections.length > 10 ? ' ...' : ''}`);
+    } else {
+      showResult('🔗 Пересечений не найдено');
+    }
+  });
+  
+  // Старт
+  plot();
+</script>
+</body>
+</html>
